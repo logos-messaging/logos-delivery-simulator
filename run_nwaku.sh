@@ -135,6 +135,20 @@ fi
 echo "Using bootstrap node: ${BOOTSTRAP_ENR}"
 # logos-delivery >= v0.39 ships logosdeliverynode; older images only have wakunode.
 NODE_BIN=$(command -v logosdeliverynode || echo /usr/bin/wakunode)
+
+# logos-delivery v0.42 removed --rln-relay-dynamic (on-chain RLN is the only
+# mode) and --discv5-bootstrap-node (use --entry-node); older images need them.
+NODE_HELP=$($NODE_BIN --help 2>&1)
+RLN_DYNAMIC_ARG=""
+if echo "$NODE_HELP" | grep -q -- '--rln-relay-dynamic'; then
+  RLN_DYNAMIC_ARG="--rln-relay-dynamic=true"
+fi
+if echo "$NODE_HELP" | grep -q -- '--entry-node'; then
+  BOOTSTRAP_ARG="--entry-node=${BOOTSTRAP_ENR}"
+else
+  BOOTSTRAP_ARG="--discv5-bootstrap-node=${BOOTSTRAP_ENR}"
+fi
+
 exec $NODE_BIN\
       --relay=true\
       --lightpush=true\
@@ -143,7 +157,7 @@ exec $NODE_BIN\
       --rest-address=0.0.0.0\
       --rest-port=8645\
       --rln-relay=true\
-      --rln-relay-dynamic=true\
+      ${RLN_DYNAMIC_ARG}\
       --rln-relay-eth-client-address="$RPC_URL"\
       --rln-relay-eth-contract-address=$RLN_CONTRACT_ADDRESS\
       --rln-relay-cred-path=$RLN_CREDENTIAL_PATH\
@@ -156,7 +170,7 @@ exec $NODE_BIN\
       --log-level=DEBUG\
       --metrics-server=True\
       --metrics-server-address=0.0.0.0\
-      --discv5-bootstrap-node=${BOOTSTRAP_ENR}\
+      ${BOOTSTRAP_ARG}\
       --nat=extip:${IP}\
       --shard=0\
       --cluster-id=66
